@@ -1,0 +1,40 @@
+name: Import Winlator source with submodules
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out destination repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Clone Winlator and all submodules
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules --branch main https://github.com/brunodev85/winlator.git /tmp/winlator-upstream
+
+      - name: Copy upstream files and submodule contents
+        run: |
+          rsync -a --delete \
+            --exclude='.git' \
+            --exclude='/.github/workflows/import-winlator.yml' \
+            /tmp/winlator-upstream/ ./
+
+      - name: Commit and push imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Import Winlator source and submodule contents"
+          git push origin HEAD:main
